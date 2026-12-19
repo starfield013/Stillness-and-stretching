@@ -1,0 +1,1838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stillness &amp; Stretch — Waiting Room Companion</title>
+  <style>
+    :root {
+      --bg: #F4F1EA;
+      --surface: #FFFFFF;
+      --surface-soft: #F8F6F1;
+      --border: #E2DDD3;
+      --ink: #232A27;
+      --ink-muted: #5C6560;
+      --ink-soft: #7E8782;
+      --sage: #4D6B5E;
+      --sage-hover: #3E584D;
+      --sage-tint: #EBF1ED;
+      --clay: #B06A54;
+      --clay-tint: #F8EFEA;
+      --chair: #C7BFB3;
+      --shadow: 0 2px 14px rgba(35, 42, 39, 0.045);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --serif: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.12s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .app-shell {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 28px 18px 56px;
+    }
+
+    /* Header */
+    .app-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .brand h1 {
+      font-family: var(--serif);
+      font-size: 1.75rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+
+    .brand p {
+      font-size: 0.9rem;
+      color: var(--ink-muted);
+      margin-top: 3px;
+    }
+
+    .progress-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--ink-muted);
+      box-shadow: var(--shadow);
+    }
+
+    .progress-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--sage);
+    }
+
+    /* Tabs */
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: #EAE5DC;
+      padding: 5px;
+      border-radius: 12px;
+      margin-bottom: 24px;
+    }
+
+    .nav-tab {
+      padding: 10px 8px;
+      border-radius: 9px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--ink-muted);
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .nav-tab.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 6px rgba(35, 42, 39, 0.08);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+      animation: fadeIn 0.22s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Stretch Selector Bar */
+    .stretch-selector {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 18px;
+      scrollbar-width: none;
+    }
+
+    .stretch-selector::-webkit-scrollbar {
+      display: none;
+    }
+
+    .stretch-chip {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+
+    .stretch-chip.active {
+      background: var(--sage);
+      border-color: var(--sage);
+      color: #FFFFFF;
+    }
+
+    .stretch-chip.done:not(.active) {
+      border-color: var(--sage);
+      color: var(--sage);
+      background: var(--sage-tint);
+    }
+
+    .chip-check {
+      width: 14px;
+      height: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Main Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .stretch-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .stretch-head h2 {
+      font-family: var(--serif);
+      font-size: 1.4rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .stretch-meta {
+      font-size: 0.8rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--clay);
+      background: var(--clay-tint);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    /* Visual 3-Step Pictures Grid */
+    .steps-visual-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .step-frame {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 10px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .step-frame svg {
+      width: 100%;
+      max-width: 160px;
+      height: 150px;
+      display: block;
+    }
+
+    .step-num {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      margin-bottom: 4px;
+    }
+
+    .step-caption {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--ink);
+      margin-top: 8px;
+    }
+
+    .cue-line {
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+      background: var(--surface-soft);
+      border-left: 3px solid var(--sage);
+      padding: 9px 14px;
+      border-radius: 0 8px 8px 0;
+      margin-bottom: 20px;
+    }
+
+    /* Timer Strip */
+    .timer-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    .timer-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .ring-wrap {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      flex-shrink: 0;
+    }
+
+    .ring-wrap svg {
+      transform: rotate(-90deg);
+      width: 68px;
+      height: 68px;
+    }
+
+    .ring-time {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.12rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .timer-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .timer-label {
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+
+    .duration-pills {
+      display: flex;
+      gap: 6px;
+    }
+
+    .dur-pill {
+      font-size: 0.76rem;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--ink-muted);
+    }
+
+    .dur-pill.active {
+      border-color: var(--sage);
+      background: var(--sage-tint);
+      color: var(--sage);
+    }
+
+    .timer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn-primary {
+      background: var(--sage);
+      color: #FFFFFF;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    .btn-primary:hover {
+      background: var(--sage-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface-soft);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      padding: 10px 15px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 500;
+    }
+
+    .btn-secondary:hover {
+      background: #ECE8DF;
+    }
+
+    .btn-done {
+      border: 1px solid var(--sage);
+      color: var(--sage);
+      background: var(--surface);
+      padding: 10px 15px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 500;
+    }
+
+    .btn-done.completed {
+      background: var(--sage-tint);
+    }
+
+    .nav-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 16px;
+    }
+
+    /* Unwind / Pass Time Tab */
+    .unwind-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .tool-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .tool-title-row h3 {
+      font-family: var(--serif);
+      font-size: 1.2rem;
+      font-weight: 600;
+    }
+
+    .tool-sub {
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+      margin-bottom: 16px;
+    }
+
+    /* Pattern Recall Grid */
+    .memory-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      max-width: 240px;
+      margin: 0 auto 16px;
+    }
+
+    .memory-tile {
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.1s ease;
+    }
+
+    .memory-tile.lit {
+      background: var(--sage);
+      border-color: var(--sage);
+      transform: scale(0.96);
+    }
+
+    .memory-tile.wrong {
+      background: var(--clay);
+      border-color: var(--clay);
+    }
+
+    .memory-tile:disabled {
+      cursor: default;
+    }
+
+    .memory-status {
+      text-align: center;
+      font-size: 0.86rem;
+      font-weight: 500;
+      color: var(--ink-muted);
+      min-height: 22px;
+      margin-bottom: 12px;
+    }
+
+    .memory-controls {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .mute-btn {
+      font-size: 0.78rem;
+      color: var(--ink-soft);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+    }
+
+    /* Trivia Card */
+    .trivia-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      min-height: 158px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .trivia-cat {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--clay);
+      margin-bottom: 8px;
+    }
+
+    .trivia-q {
+      font-family: var(--serif);
+      font-size: 1.08rem;
+      line-height: 1.4;
+      color: var(--ink);
+    }
+
+    .trivia-a {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--sage);
+      display: none;
+    }
+
+    .trivia-a.show {
+      display: block;
+    }
+
+    .trivia-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: space-between;
+    }
+
+    /* Breathing Tab */
+    .breath-card {
+      text-align: center;
+      padding: 32px 24px;
+    }
+
+    .breath-card h2 {
+      font-family: var(--serif);
+      font-size: 1.45rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .breath-stage {
+      height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 12px 0 18px;
+      position: relative;
+    }
+
+    .breath-outer {
+      width: 196px;
+      height: 196px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface-soft);
+    }
+
+    .breath-circle {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: var(--sage);
+      opacity: 0.88;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      transition: transform 3.8s cubic-bezier(0.4, 0, 0.2, 1), background-color 1s ease;
+    }
+
+    .breath-circle.inhale {
+      transform: scale(1.72);
+      background: var(--sage);
+    }
+
+    .breath-circle.hold-in {
+      transform: scale(1.72);
+      background: #435E52;
+    }
+
+    .breath-circle.exhale {
+      transform: scale(1.0);
+      background: #6D867A;
+    }
+
+    .breath-circle.hold-out {
+      transform: scale(1.0);
+      background: var(--ink-muted);
+    }
+
+    .breath-phase-text {
+      font-size: 0.92rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+
+    .breath-count {
+      font-size: 1.35rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .breath-session-meta {
+      font-size: 0.86rem;
+      color: var(--ink-muted);
+      margin-bottom: 16px;
+    }
+
+    /* Footer */
+    .subtle-footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--ink-soft);
+      margin-top: 26px;
+    }
+
+    .nav-wrapper {
+      position: relative;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+    }
+
+    img, video, iframe, embed, svg {
+      max-width: 100%;
+    }
+
+    @media (max-width: 680px) {
+      html {
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+      }
+
+      body {
+        font-size: 16px;
+        overflow-wrap: break-word;
+      }
+
+      .app-shell {
+        padding: 18px 14px 44px;
+      }
+
+      .brand p,
+      .progress-pill,
+      .cue-line,
+      .timer-label,
+      .step-caption,
+      .tool-sub,
+      .memory-status,
+      .trivia-a,
+      .breath-session-meta,
+      .subtle-footer {
+        font-size: 16px;
+      }
+
+      .step-num,
+      .stretch-meta,
+      .trivia-cat {
+        font-size: 14px;
+      }
+
+      /* Mobile Menu Collapse */
+      .mobile-menu-btn {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        min-height: 48px;
+        padding: 12px 16px;
+        border-radius: 12px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--ink);
+        box-shadow: var(--shadow);
+        margin-bottom: 12px;
+      }
+
+      .nav-tabs {
+        display: none;
+        grid-template-columns: 1fr;
+        gap: 6px;
+        position: absolute;
+        top: 54px;
+        left: 0;
+        right: 0;
+        z-index: 40;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        box-shadow: 0 10px 26px rgba(35, 42, 39, 0.14);
+        margin-bottom: 0;
+      }
+
+      .nav-tabs.menu-open {
+        display: grid;
+      }
+
+      .nav-tab {
+        min-height: 46px;
+        font-size: 16px;
+        text-align: left;
+        padding: 11px 14px;
+        white-space: normal;
+      }
+
+      .nav-tab.active {
+        background: var(--sage-tint);
+        color: var(--sage);
+        box-shadow: none;
+      }
+
+      /* Tap targets >= 44x44px */
+      .stretch-chip,
+      .dur-pill,
+      .mute-btn,
+      .btn-primary,
+      .btn-secondary,
+      .btn-done {
+        min-height: 44px;
+        min-width: 44px;
+        font-size: 16px;
+      }
+
+      .card {
+        padding: 18px;
+      }
+
+      .steps-visual-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .step-frame {
+        flex-direction: row;
+        text-align: left;
+        gap: 14px;
+        padding: 10px 14px;
+      }
+
+      .step-frame svg {
+        width: 104px;
+        height: 98px;
+        flex-shrink: 0;
+      }
+
+      .step-text-wrap {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+
+      .step-caption {
+        margin-top: 2px;
+      }
+
+      .unwind-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .timer-strip {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .timer-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .timer-actions .btn-primary {
+        grid-column: 1 / -1;
+        width: 100%;
+      }
+
+      .trivia-actions,
+      .nav-footer {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <h1>Stillness &amp; Stretch</h1>
+        <p>Quiet, seated resets for waiting rooms.</p>
+      </div>
+      <div class="progress-pill" aria-live="polite">
+        <span class="progress-dot"></span>
+        <span id="overallProgress">0 of 7 stretches done</span>
+      </div>
+    </header>
+
+    <div class="nav-wrapper">
+      <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-expanded="false" aria-controls="mainNavTabs">
+        <span id="mobileMenuLabel">Menu: Stretches</span>
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>
+        </svg>
+      </button>
+      <nav class="nav-tabs" id="mainNavTabs" role="tablist" aria-label="Main sections">
+        <button class="nav-tab active" role="tab" aria-selected="true" data-tab="stretches">Stretches</button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="unwind">Pass Time</button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="breath">Reset Breath</button>
+      </nav>
+    </div>
+
+    <!-- STRETCHES TAB -->
+    <section id="panel-stretches" class="tab-panel active" role="tabpanel">
+      <div class="stretch-selector" id="stretchSelector" aria-label="Choose a stretch"></div>
+
+      <article class="card">
+        <div class="stretch-head">
+          <h2 id="stretchTitle">Neck Side Release</h2>
+          <span class="stretch-meta" id="stretchMeta">Both sides</span>
+        </div>
+
+        <div class="steps-visual-grid" id="stepsGrid"></div>
+
+        <p class="cue-line" id="stretchCue">Gentle tension only. Keep both shoulders dropped.</p>
+
+        <div class="timer-strip">
+          <div class="timer-left">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 68 68" aria-hidden="true">
+                <circle cx="34" cy="34" r="29" fill="none" stroke="#E2DDD3" stroke-width="5"></circle>
+                <circle id="timerRing" cx="34" cy="34" r="29" fill="none" stroke="#4D6B5E" stroke-width="5" stroke-linecap="round" stroke-dasharray="182.21" stroke-dashoffset="0"></circle>
+              </svg>
+              <div class="ring-time" id="timerDisplay">30</div>
+            </div>
+            <div class="timer-info">
+              <span class="timer-label" id="timerStatus">Ready to begin</span>
+              <div class="duration-pills" role="group" aria-label="Hold duration">
+                <button class="dur-pill active" data-sec="30">30s</button>
+                <button class="dur-pill" data-sec="45">45s</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="timer-actions">
+            <button class="btn-primary" id="timerStartBtn">Start Timer</button>
+            <button class="btn-secondary" id="timerResetBtn">Reset</button>
+            <button class="btn-done" id="markDoneBtn">Mark done</button>
+          </div>
+        </div>
+      </article>
+
+      <div class="nav-footer">
+        <button class="btn-secondary" id="prevStretchBtn">&larr; Previous</button>
+        <button class="btn-secondary" id="nextStretchBtn">Next stretch &rarr;</button>
+      </div>
+    </section>
+
+    <!-- PASS TIME TAB -->
+    <section id="panel-unwind" class="tab-panel" role="tabpanel">
+      <div class="unwind-grid">
+        <article class="card">
+          <div class="tool-title-row">
+            <h3>Pattern Recall</h3>
+            <button class="mute-btn" id="soundToggleBtn" aria-pressed="false">Sound off</button>
+          </div>
+          <p class="tool-sub">Watch the calm sequence, then tap it back.</p>
+          <div class="memory-grid" id="memoryGrid" aria-label="Pattern recall tiles"></div>
+          <div class="memory-status" id="memoryStatus">Round 1 ready</div>
+          <div class="memory-controls">
+            <button class="btn-primary" id="memoryStartBtn">Start Round</button>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="tool-title-row">
+            <h3>Quick Trivia</h3>
+            <span class="step-num" id="triviaCounter">1 / 12</span>
+          </div>
+          <p class="tool-sub">Tap to reveal the answer, then move on.</p>
+          <div class="trivia-box">
+            <div>
+              <div class="trivia-cat" id="triviaCat">Science</div>
+              <div class="trivia-q" id="triviaQ"></div>
+            </div>
+            <div class="trivia-a" id="triviaA"></div>
+          </div>
+          <div class="trivia-actions">
+            <button class="btn-secondary" id="triviaRevealBtn">Reveal answer</button>
+            <button class="btn-primary" id="triviaNextBtn">Next card &rarr;</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- BREATH TAB -->
+    <section id="panel-breath" class="tab-panel" role="tabpanel">
+      <article class="card breath-card">
+        <h2>Box Breathing <span style="white-space: nowrap;">(4–4–4–4)</span></h2>
+        <p class="tool-sub" style="margin-bottom: 6px;">Follow the circle to quiet a racing mind.</p>
+
+        <div class="breath-stage">
+          <div class="breath-outer">
+            <div class="breath-circle" id="breathCircle">
+              <span class="breath-phase-text" id="breathPhase">Ready</span>
+              <span class="breath-count" id="breathCount">4</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="breath-session-meta">
+          <span id="breathRounds">Cycles completed: 0</span>
+        </div>
+
+        <div style="display: flex; justify-content: center; gap: 10px;">
+          <button class="btn-primary" id="breathToggleBtn">Begin</button>
+          <button class="btn-secondary" id="breathResetBtn">Reset</button>
+        </div>
+      </article>
+    </section>
+
+    <p class="subtle-footer">Offline-ready v0.1 &middot; Works quietly without sound or accounts.</p>
+  </div>
+
+  <script>
+    // ---------- SVG VISUAL STEP ILLUSTRATIONS ----------
+    // Minimalist mature editorial line-art poses (no childish cartoons)
+    const S_INK = '#2B3330';
+    const S_CHAIR = '#C7BFB3';
+    const S_SAGE = '#4D6B5E';
+    const S_CLAY = '#B06A54';
+    const S_FILL = '#E8ECE9';
+
+    function arrowDefs() {
+      return `
+        <defs>
+          <marker id="arr-sage" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="${S_SAGE}"/>
+          </marker>
+          <marker id="arr-clay" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="${S_CLAY}"/>
+          </marker>
+        </defs>
+      `;
+    }
+
+    const STRETCHES = [
+      {
+        id: 'neck',
+        short: 'Neck',
+        title: 'Neck Side Release',
+        meta: 'Both sides',
+        cue: 'Keep both shoulders heavy and relaxed. Stop before any sharp pinch.',
+        steps: [
+          {
+            caption: 'Sit tall & level',
+            svg: `<svg viewBox="0 0 160 150" aria-hidden="true">${arrowDefs()}
+              <rect x="44" y="96" width="72" height="6" rx="3" fill="${S_CHAIR}"/>
+              <line x1="52" y1="102" x2="52" y2="136" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <line x1="108" y1="102" x2="108" y2="136" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <!-- Body front view -->
+              <circle cx="80" cy="34" r="14" fill="${S_FILL}" stroke="${S_INK}" stroke-width="2.6"/>
+              <path d="M80 48 L80 56" stroke="${S_INK}" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M52 64 Q80 54 108 64 L104 96 L56 96 Z" fill="${S_FILL}" stroke="${S_INK}" stroke-width="2.6" stroke-linejoin="round"/>
+              <path d="M52 64 L44 96" stroke="${S_INK}" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M108 64 L116 96" stroke="${S_INK}" stroke-width="2.6" stroke-linecap="round"/>
+              <!-- Vertical alignment guide -->
+              <line x1="80" y1="12" x2="80" y2="20" stroke="${S_SAGE}" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 3"/>
+            </svg>`
+          },
+          {
+            caption: 'Ear toward shoulder',
+            svg: `<svg viewBox="0 0 160 150" aria-hidden="true">${arrowDefs()}
+              <rect x="44" y="96" width="72" height="6" rx="3" fill="${S_CHAIR}"/>
+              <line x1="52" y1="102" x2="52" y2="136" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <line x1="108" y1="102" x2="108" y2="136" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <!-- Highlighted stretch side -->
+              <path d="M62 46 Q68 56 64 62" stroke="${S_CLAY}" stroke-width="4" stroke-linecap="round" fill="none" opacity="0.55"/>
+              <!-- Tilted head -->
+              <g transform="rotate(24 80 56)">
+                <circle cx="80" cy="34" r="14" fill="${S_FILL}" stroke="${S_INK}" stroke-width="2.6"/>
+              </g>
+              <path d="M80 48 L80 56" stroke="${S_INK}" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M52 64 Q80 54 108 64 L104 96 L56 96 Z" fill="${S_FILL}" stroke="${S_INK}" stroke-width="2.6" stroke-linejoin="round"/>
+              <path d="M52 64 L44 96" stroke="${S_INK}" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M108 64 L116 96" stroke="${S_INK}" stroke-width="2.6" stroke-linecap="round"/>
+              <!-- Curved arrow -->
+              <path d="M96 18 Q118 24 120 46" fill="none" stroke="${S_CLAY}" stroke-width="2.4" marker-end="url(#arr-clay)"/>
+            </svg>`
+          },
+          {
+            caption: 'Anchor opposite hand',
+            svg: `<svg viewBox="0 0 160 150" aria-hidden="true">${arrowDefs()}
+              <rect x="44" y="96" width="72" height="6" rx="3" fill="${S_CHAIR}"/>
+              <line x1="52" y1="102" x2="52" y2="136" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <line x1="108" y1="102" x2="108" y2="136" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <path d="M58 44 Q64 56 60 63" stroke="${S_CLAY}" stroke-width="4.5" stroke-linecap="round" fill="none" opacity="0.65"/>
+              <g transform="rotate(24 80 56)">
+                <circle cx="80" cy="34" r="14" fill="${S_FILL}" stroke="${S_INK}" stroke-width="2.6"/>
+              </g>
+              <path d="M80 48 L80 56" stroke="${S_INK}" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M52 64 Q80 54 108 64 L104 96 L56 96 Z" fill="${S_FILL}" stroke="${S_INK}" stroke-width="2.6" stroke-linejoin="round"/>
+              <!-- Left hand gripping seat edge gently -->
+              <path d="M52 64 L44 98 L49 98" stroke="${S_INK}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="46" cy="99" r="3.5" fill="${S_SAGE}"/>
+              <path d="M108 64 L116 96" stroke="${S_INK}" stroke-width="2.6" stroke-linecap="round"/>
+              <!-- Downward relax arrow on left shoulder -->
+              <path d="M36 52 L36 74" stroke="${S_SAGE}" stroke-width="2.4" marker-end="url(#arr-sage)"/>
+            </svg>`
+          }
+        ]
+      },
+      {
+        id: 'chest',
+        short: 'Shoulders',
+        title: 'Chest & Shoulder Opener',
+        meta: 'Slow & steady',
+        cue: 'Breathe into the upper ribs. Do not over-arch your lower back.',
+        steps: [
+          {
+            caption: 'Start slumped gently',
+            svg: `<svg viewBox="0 0 160 150" aria-hidden="true">${arrowDefs()}
+              <!-- Side chair -->
+              <line x1="48" y1="44" x2="48" y2="136" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <line x1="48" y1="98" x2="104" y2="98" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <line x1="100" y1="98" x2="100" y2="136" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <!-- Rounded posture -->
+              <circle cx="88" cy="36" r="12" fill="${S_FILL}" stroke="${S_INK}" stroke-width="2.6"/>
+              <path d="M84 48 C66 56 64 78 68 95" fill="none" stroke="${S_INK}" stroke-width="3" stroke-linecap="round"/>
+              <path d="M68 95 L108 95 L112 132" fill="none" stroke="${S_INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M75 62 L92 84" fill="none" stroke="${S_INK}" stroke-width="2.6" stroke-linecap="round"/>
+            </svg>`
+          },
+          {
+            caption: 'Roll shoulders back',
+            svg: `<svg viewBox="0 0 160 150" aria-hidden="true">${arrowDefs()}
+              <line x1="48" y1="44" x2="48" y2="136" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <line x1="48" y1="98" x2="104" y2="98" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <line x1="100" y1="98" x2="100" y2="136" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <!-- Upright posture -->
+              <circle cx="76" cy="33" r="12" fill="${S_FILL}" stroke="${S_INK}" stroke-width="2.6"/>
+              <path d="M74 45 L72 95" stroke="${S_INK}" stroke-width="3" stroke-linecap="round"/>
+              <path d="M72 95 L108 95 L112 132" fill="none" stroke="${S_INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Shoulder roll circle arrow -->
+              <path d="M64 60 A 13 13 0 1 1 82 72" fill="none" stroke="${S_SAGE}" stroke-width="2.4" marker-end="url(#arr-sage)"/>
+            </svg>`
+          },
+          {
+            caption: 'Lift chest & hold',
+            svg: `<svg viewBox="0 0 160 150" aria-hidden="true">${arrowDefs()}
+              <line x1="48" y1="44" x2="48" y2="136" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <line x1="48" y1="98" x2="104" y2="98" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <line x1="100" y1="98" x2="100" y2="136" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <!-- Highlight chest opening -->
+              <path d="M79 58 Q96 62 96 76" fill="none" stroke="${S_CLAY}" stroke-width="4" opacity="0.55" stroke-linecap="round"/>
+              <circle cx="74" cy="32" r="12" fill="${S_FILL}" stroke="${S_INK}" stroke-width="2.6"/>
+              <path d="M74 44 C82 60 78 78 72 95" fill="none" stroke="${S_INK}" stroke-width="3" stroke-linecap="round"/>
+              <path d="M72 95 L108 95 L112 132" fill="none" stroke="${S_INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Hands gently reaching back to chair -->
+              <path d="M73 58 L54 88" fill="none" stroke="${S_INK}" stroke-width="2.6" stroke-linecap="round"/>
+              <circle cx="53" cy="89" r="3" fill="${S_SAGE}"/>
+              <!-- Up & forward chest cue -->
+              <path d="M90 66 L108 54" stroke="${S_CLAY}" stroke-width="2.4" marker-end="url(#arr-clay)"/>
+            </svg>`
+          }
+        ]
+      },
+      {
+        id: 'twist',
+        short: 'Spine Twist',
+        title: 'Seated Spinal Twist',
+        meta: 'Both sides',
+        cue: 'Lengthen upward before turning. Let the eyes follow softly.',
+        steps: [
+          {
+            caption: 'Feet flat, spine tall',
+            svg: `<svg viewBox="0 0 160 150" aria-hidden="true">${arrowDefs()}
+              <rect x="44" y="96" width="72" height="6" rx="3" fill="${S_CHAIR}"/>
+              <line x1="52" y1="102" x2="52" y2="136" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <line x1="108" y1="102" x2="108" y2="136" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="80" cy="34" r="13" fill="${S_FILL}" stroke="${S_INK}" stroke-width="2.6"/>
+              <path d="M54 62 Q80 54 106 62 L102 96 L58 96 Z" fill="${S_FILL}" stroke="${S_INK}" stroke-width="2.6"/>
+              <path d="M62 96 L62 134" stroke="${S_INK}" stroke-width="2.8" stroke-linecap="round"/>
+              <path d="M98 96 L98 134" stroke="${S_INK}" stroke-width="2.8" stroke-linecap="round"/>
+              <!-- Tall upward arrow -->
+              <path d="M124 88 L124 46" stroke="${S_SAGE}" stroke-width="2.3" marker-end="url(#arr-sage)"/>
+            </svg>`
+          },
+          {
+            caption: 'Hand to opposite knee',
+            svg: `<svg viewBox="0 0 160 150" aria-hidden="true">${arrowDefs()}
+              <rect x="44" y="96" width="72" height="6" rx="3" fill="${S_CHAIR}"/>
+              <line x1="52" y1="102" x2="52" y2="136" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <line x1="108" y1="102" x2="108" y2="136" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="80" cy="34" r="13" fill="${S_FILL}" stroke="${S_INK}" stroke-width="2.6"/>
+              <path d="M54 62 Q80 54 106 62 L102 96 L58 96 Z" fill="${S_FILL}" stroke="${S_INK}" stroke-width="2.6"/>
+              <path d="M62 96 L62 134" stroke="${S_INK}" stroke-width="2.8" stroke-linecap="round"/>
+              <path d="M98 96 L98 134" stroke="${S_INK}" stroke-width="2.8" stroke-linecap="round"/>
+              <!-- Crossing arm -->
+              <path d="M54 63 Q74 82 96 96" fill="none" stroke="${S_CLAY}" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="98" cy="96" r="4" fill="${S_CLAY}"/>
+            </svg>`
+          },
+          {
+            caption: 'Rotate ribs gently',
+            svg: `<svg viewBox="0 0 160 150" aria-hidden="true">${arrowDefs()}
+              <rect x="44" y="96" width="72" height="6" rx="3" fill="${S_CHAIR}"/>
+              <line x1="52" y1="102" x2="52" y2="136" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <line x1="108" y1="102" x2="108" y2="136" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <!-- Turned torso hint -->
+              <circle cx="84" cy="34" r="13" fill="${S_FILL}" stroke="${S_INK}" stroke-width="2.6"/>
+              <path d="M58 60 Q82 54 100 64 L100 96 L60 96 Z" fill="${S_FILL}" stroke="${S_INK}" stroke-width="2.6"/>
+              <path d="M62 96 L62 134" stroke="${S_INK}" stroke-width="2.8" stroke-linecap="round"/>
+              <path d="M98 96 L98 134" stroke="${S_INK}" stroke-width="2.8" stroke-linecap="round"/>
+              <path d="M58 62 Q76 82 96 96" fill="none" stroke="${S_INK}" stroke-width="2.6" stroke-linecap="round"/>
+              <!-- Rotation arc -->
+              <path d="M52 38 Q80 12 114 34" fill="none" stroke="${S_SAGE}" stroke-width="2.5" marker-end="url(#arr-sage)"/>
+            </svg>`
+          }
+        ]
+      },
+      {
+        id: 'hip',
+        short: 'Hip Figure-4',
+        title: 'Seated Figure-4 Hip',
+        meta: 'Both sides',
+        cue: 'Flex the lifted foot to protect the knee. Keep your back flat.',
+        steps: [
+          {
+            caption: 'Start feet flat',
+            svg: `<svg viewBox="0 0 160 150" aria-hidden="true">${arrowDefs()}
+              <rect x="44" y="88" width="72" height="6" rx="3" fill="${S_CHAIR}"/>
+              <line x1="52" y1="94" x2="52" y2="136" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <line x1="108" y1="94" x2="108" y2="136" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="80" cy="28" r="12" fill="${S_FILL}" stroke="${S_INK}" stroke-width="2.6"/>
+              <path d="M58 54 Q80 46 102 54 L99 88 L61 88 Z" fill="${S_FILL}" stroke="${S_INK}" stroke-width="2.6"/>
+              <path d="M66 88 L66 132 M94 88 L94 132" stroke="${S_INK}" stroke-width="3" stroke-linecap="round"/>
+              <line x1="58" y1="133" x2="72" y2="133" stroke="${S_INK}" stroke-width="3" stroke-linecap="round"/>
+              <line x1="88" y1="133" x2="102" y2="133" stroke="${S_INK}" stroke-width="3" stroke-linecap="round"/>
+            </svg>`
+          },
+          {
+            caption: 'Ankle over knee',
+            svg: `<svg viewBox="0 0 160 150" aria-hidden="true">${arrowDefs()}
+              <rect x="44" y="88" width="72" height="6" rx="3" fill="${S_CHAIR}"/>
+              <line x1="52" y1="94" x2="52" y2="136" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <line x1="108" y1="94" x2="108" y2="136" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="80" cy="28" r="12" fill="${S_FILL}" stroke="${S_INK}" stroke-width="2.6"/>
+              <path d="M58 54 Q80 46 102 54 L99 88 L61 88 Z" fill="${S_FILL}" stroke="${S_INK}" stroke-width="2.6"/>
+              <!-- Standing left leg -->
+              <path d="M66 88 L66 132" stroke="${S_INK}" stroke-width="3" stroke-linecap="round"/>
+              <line x1="58" y1="133" x2="72" y2="133" stroke="${S_INK}" stroke-width="3" stroke-linecap="round"/>
+              <!-- Figure 4 right leg crossed -->
+              <path d="M96 88 L112 96 L65 92" fill="none" stroke="${S_CLAY}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M112 104 L112 118" stroke="${S_SAGE}" stroke-width="2" marker-end="url(#arr-sage)"/>
+            </svg>`
+          },
+          {
+            caption: 'Slight forward hinge',
+            svg: `<svg viewBox="0 0 160 150" aria-hidden="true">${arrowDefs()}
+              <line x1="48" y1="44" x2="48" y2="136" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <line x1="48" y1="96" x2="104" y2="96" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <line x1="100" y1="96" x2="100" y2="136" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <!-- Side view hinged torso -->
+              <circle cx="96" cy="36" r="11" fill="${S_FILL}" stroke="${S_INK}" stroke-width="2.6"/>
+              <path d="M91 46 L70 92" stroke="${S_INK}" stroke-width="3.2" stroke-linecap="round"/>
+              <!-- Thigh & crossed ankle indicator -->
+              <path d="M70 92 L110 92 L110 132" fill="none" stroke="${S_INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="106" cy="90" r="5" fill="${S_CLAY}" opacity="0.8"/>
+              <!-- Forward flat-back arrow -->
+              <path d="M108 42 L124 58" stroke="${S_SAGE}" stroke-width="2.4" marker-end="url(#arr-sage)"/>
+            </svg>`
+          }
+        ]
+      },
+      {
+        id: 'wrist',
+        short: 'Wrists',
+        title: 'Wrist & Forearm Release',
+        meta: 'Both hands',
+        cue: 'Ideal after phone scrolling or typing. Ease off if fingers tingle.',
+        steps: [
+          {
+            caption: 'Extend arm, palm up',
+            svg: `<svg viewBox="0 0 160 150" aria-hidden="true">${arrowDefs()}
+              <!-- Forearm horizontal -->
+              <line x1="22" y1="76" x2="106" y2="76" stroke="${S_INK}" stroke-width="9" stroke-linecap="round"/>
+              <line x1="22" y1="76" x2="106" y2="76" stroke="${S_FILL}" stroke-width="4" stroke-linecap="round"/>
+              <!-- Palm & fingers pointing straight -->
+              <path d="M106 76 L132 76" stroke="${S_INK}" stroke-width="4.5" stroke-linecap="round"/>
+              <path d="M104 68 L112 58" stroke="${S_INK}" stroke-width="3" stroke-linecap="round"/>
+              <!-- Extension cue -->
+              <path d="M62 56 L98 56" stroke="${S_SAGE}" stroke-width="2.3" marker-end="url(#arr-sage)"/>
+            </svg>`
+          },
+          {
+            caption: 'Draw fingers gently back',
+            svg: `<svg viewBox="0 0 160 150" aria-hidden="true">${arrowDefs()}
+              <!-- Forearm -->
+              <line x1="22" y1="76" x2="104" y2="76" stroke="${S_INK}" stroke-width="9" stroke-linecap="round"/>
+              <line x1="22" y1="76" x2="104" y2="76" stroke="${S_FILL}" stroke-width="4" stroke-linecap="round"/>
+              <!-- Hand bent down -->
+              <path d="M104 76 L112 104" stroke="${S_INK}" stroke-width="4.5" stroke-linecap="round"/>
+              <!-- Highlight forearm underside -->
+              <line x1="58" y1="84" x2="98" y2="84" stroke="${S_CLAY}" stroke-width="4" stroke-linecap="round" opacity="0.65"/>
+              <!-- Gentle pull back arrow -->
+              <path d="M126 104 Q118 118 100 110" fill="none" stroke="${S_CLAY}" stroke-width="2.4" marker-end="url(#arr-clay)"/>
+            </svg>`
+          },
+          {
+            caption: 'Flip palm down & ease',
+            svg: `<svg viewBox="0 0 160 150" aria-hidden="true">${arrowDefs()}
+              <!-- Forearm -->
+              <line x1="22" y1="68" x2="104" y2="68" stroke="${S_INK}" stroke-width="9" stroke-linecap="round"/>
+              <line x1="22" y1="68" x2="104" y2="68" stroke="${S_FILL}" stroke-width="4" stroke-linecap="round"/>
+              <!-- Hand tucked inward/down -->
+              <path d="M104 68 C114 78 110 98 98 104" fill="none" stroke="${S_INK}" stroke-width="4.5" stroke-linecap="round"/>
+              <!-- Top wrist highlight -->
+              <line x1="68" y1="59" x2="100" y2="59" stroke="${S_SAGE}" stroke-width="4" stroke-linecap="round" opacity="0.65"/>
+              <path d="M126 86 Q124 106 106 112" fill="none" stroke="${S_SAGE}" stroke-width="2.4" marker-end="url(#arr-sage)"/>
+            </svg>`
+          }
+        ]
+      },
+      {
+        id: 'ankles',
+        short: 'Legs & Ankles',
+        title: 'Leg & Ankle Lifts',
+        meta: 'Circulation flow',
+        cue: 'Move smoothly through each lift. Ease off if calves cramp.',
+        steps: [
+          {
+            caption: 'Extend leg & hold',
+            svg: `<svg viewBox="0 0 160 150" aria-hidden="true">${arrowDefs()}
+              <line x1="36" y1="42" x2="36" y2="132" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <line x1="36" y1="94" x2="88" y2="94" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <line x1="84" y1="94" x2="84" y2="132" stroke="${S_CHAIR}" stroke-width="5" stroke-linecap="round"/>
+              <!-- Floor line -->
+              <line x1="22" y1="133" x2="144" y2="133" stroke="${S_CHAIR}" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+              <!-- Seated figure -->
+              <circle cx="60" cy="34" r="11" fill="${S_FILL}" stroke="${S_INK}" stroke-width="2.6"/>
+              <path d="M58 45 L56 91" stroke="${S_INK}" stroke-width="3" stroke-linecap="round"/>
+              <!-- Standing leg -->
+              <path d="M56 91 L90 91 L90 130" fill="none" stroke="${S_INK}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
+              <!-- Extended active leg -->
+              <path d="M58 91 L126 91" stroke="${S_INK}" stroke-width="3.4" stroke-linecap="round"/>
+              <path d="M126 91 L130 78" stroke="${S_CLAY}" stroke-width="3.2" stroke-linecap="round"/>
+              <!-- Lift arrow -->
+              <path d="M114 114 L114 100" stroke="${S_SAGE}" stroke-width="2.4" marker-end="url(#arr-sage)"/>
+            </svg>`
+          },
+          {
+            caption: 'Lift heels high',
+            svg: `<svg viewBox="0 0 160 150" aria-hidden="true">${arrowDefs()}
+              <line x1="24" y1="126" x2="136" y2="126" stroke="${S_CHAIR}" stroke-width="2.5" stroke-linecap="round"/>
+              <!-- Lower shin angled onto ball of foot -->
+              <path d="M62 34 L62 84" stroke="${S_INK}" stroke-width="10" stroke-linecap="round"/>
+              <path d="M62 34 L62 84" stroke="${S_FILL}" stroke-width="4.5" stroke-linecap="round"/>
+              <!-- Heel raised foot -->
+              <path d="M62 84 C68 102 88 118 112 122" fill="none" stroke="${S_INK}" stroke-width="8" stroke-linecap="round"/>
+              <path d="M62 84 C68 102 88 118 112 122" fill="none" stroke="${S_FILL}" stroke-width="3" stroke-linecap="round"/>
+              <!-- Calf highlight -->
+              <line x1="48" y1="44" x2="48" y2="82" stroke="${S_CLAY}" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+              <!-- Upward heel arrow -->
+              <path d="M40 116 L40 94" stroke="${S_CLAY}" stroke-width="2.5" marker-end="url(#arr-clay)"/>
+            </svg>`
+          },
+          {
+            caption: 'Flex toes upward',
+            svg: `<svg viewBox="0 0 160 150" aria-hidden="true">${arrowDefs()}
+              <line x1="24" y1="126" x2="136" y2="126" stroke="${S_CHAIR}" stroke-width="2.5" stroke-linecap="round"/>
+              <!-- Lower shin -->
+              <path d="M58 34 L58 116" stroke="${S_INK}" stroke-width="10" stroke-linecap="round"/>
+              <path d="M58 34 L58 116" stroke="${S_FILL}" stroke-width="4.5" stroke-linecap="round"/>
+              <!-- Heel planted, toes tilted up -->
+              <path d="M58 116 L112 96" stroke="${S_INK}" stroke-width="8" stroke-linecap="round"/>
+              <path d="M58 116 L112 96" stroke="${S_FILL}" stroke-width="3" stroke-linecap="round"/>
+              <!-- Ankle bend highlight -->
+              <path d="M72 104 A 16 16 0 0 1 82 94" fill="none" stroke="${S_SAGE}" stroke-width="3.5" stroke-linecap="round" opacity="0.7"/>
+              <!-- Upward toe arrow -->
+              <path d="M122 114 L122 88" stroke="${S_SAGE}" stroke-width="2.5" marker-end="url(#arr-sage)"/>
+            </svg>`
+          }
+        ]
+      },
+      {
+        id: 'toes',
+        short: 'Toes',
+        title: 'Toe Scrunch & Stretch Out',
+        meta: 'Quiet & discreet',
+        cue: 'Works great inside shoes or barefoot. Alternate gently.',
+        steps: [
+          {
+            caption: 'Rest feet flat',
+            svg: `<svg viewBox="0 0 160 150" aria-hidden="true">${arrowDefs()}
+              <line x1="22" y1="116" x2="138" y2="116" stroke="${S_CHAIR}" stroke-width="2.5" stroke-linecap="round"/>
+              <!-- Ankle -->
+              <path d="M46 46 L46 98" stroke="${S_INK}" stroke-width="10" stroke-linecap="round"/>
+              <path d="M46 46 L46 98" stroke="${S_FILL}" stroke-width="4.5" stroke-linecap="round"/>
+              <!-- Relaxed flat foot -->
+              <path d="M44 104 Q72 94 114 108 L124 110" fill="none" stroke="${S_INK}" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M44 104 Q72 94 114 108 L124 110" fill="none" stroke="${S_FILL}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="125" cy="110" r="2.2" fill="${S_INK}"/>
+            </svg>`
+          },
+          {
+            caption: 'Scrunch toes inward',
+            svg: `<svg viewBox="0 0 160 150" aria-hidden="true">${arrowDefs()}
+              <line x1="22" y1="116" x2="138" y2="116" stroke="${S_CHAIR}" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M46 46 L46 98" stroke="${S_INK}" stroke-width="10" stroke-linecap="round"/>
+              <path d="M46 46 L46 98" stroke="${S_FILL}" stroke-width="4.5" stroke-linecap="round"/>
+              <!-- High arch & curled toes -->
+              <path d="M44 106 Q72 80 100 96 Q112 104 104 110" fill="none" stroke="${S_INK}" stroke-width="8.5" stroke-linecap="round"/>
+              <path d="M44 106 Q72 80 100 96 Q112 104 104 110" fill="none" stroke="${S_FILL}" stroke-width="3.2" stroke-linecap="round"/>
+              <!-- Arch squeeze highlight -->
+              <path d="M68 106 Q80 96 92 106" fill="none" stroke="${S_CLAY}" stroke-width="3.5" stroke-linecap="round" opacity="0.7"/>
+              <!-- Inward curl arrows -->
+              <path d="M126 106 Q118 98 110 100" fill="none" stroke="${S_CLAY}" stroke-width="2.4" marker-end="url(#arr-clay)"/>
+            </svg>`
+          },
+          {
+            caption: 'Stretch & spread wide',
+            svg: `<svg viewBox="0 0 160 150" aria-hidden="true">${arrowDefs()}
+              <!-- Top-down minimalist forefoot fan -->
+              <path d="M56 118 C52 84 62 62 80 62 C98 62 108 84 104 118 Z" fill="${S_FILL}" stroke="${S_INK}" stroke-width="2.6" stroke-linejoin="round"/>
+              <!-- Spread toes -->
+              <circle cx="54" cy="48" r="6" fill="${S_FILL}" stroke="${S_INK}" stroke-width="2.3"/>
+              <circle cx="68" cy="39" r="5.5" fill="${S_FILL}" stroke="${S_INK}" stroke-width="2.3"/>
+              <circle cx="82" cy="37" r="5.2" fill="${S_FILL}" stroke="${S_INK}" stroke-width="2.3"/>
+              <circle cx="95" cy="42" r="4.8" fill="${S_FILL}" stroke="${S_INK}" stroke-width="2.3"/>
+              <circle cx="107" cy="52" r="4.3" fill="${S_FILL}" stroke="${S_INK}" stroke-width="2.3"/>
+              <!-- Outward spread arrows -->
+              <path d="M46 42 L34 30" stroke="${S_SAGE}" stroke-width="2.2" marker-end="url(#arr-sage)"/>
+              <path d="M82 28 L82 15" stroke="${S_SAGE}" stroke-width="2.2" marker-end="url(#arr-sage)"/>
+              <path d="M114 46 L126 36" stroke="${S_SAGE}" stroke-width="2.2" marker-end="url(#arr-sage)"/>
+            </svg>`
+          }
+        ]
+      }
+    ];
+
+    const TRIVIA = [
+      { cat: 'Geography', q: 'Which country has the most natural lakes in the world?', a: 'Canada — it holds more than half of the world’s natural lakes.' },
+      { cat: 'Science', q: 'How long does light take to travel from the Sun to Earth?', a: 'About 8 minutes and 20 seconds.' },
+      { cat: 'Language', q: 'What is the shortest complete, grammatically correct sentence in English?', a: '“Go.” (An imperative sentence with an implied subject, “you”.)' },
+      { cat: 'History', q: 'Which ancient wonder was located in the city of Alexandria, Egypt?', a: 'The Lighthouse (Pharos) of Alexandria.' },
+      { cat: 'Nature', q: 'What percentage of a cucumber is made of water?', a: 'Roughly 95–96%.' },
+      { cat: 'Design', q: 'Why do keyboards typically use the QWERTY layout today?', a: 'It originated in the 1870s to reduce mechanical jams on early typewriters and stuck as a standard.' },
+      { cat: 'Space', q: 'Which planet in our solar system rotates on its side at nearly 98 degrees?', a: 'Uranus.' },
+      { cat: 'Music', q: 'How many keys are on a standard modern piano?', a: '88 keys (52 white and 36 black).' },
+      { cat: 'Science', q: 'At what temperature are Celsius and Fahrenheit equal?', a: '-40 degrees.' },
+      { cat: 'Architecture', q: 'What is the curved architectural structure that distributes weight sideways across an opening?', a: 'An arch.' },
+      { cat: 'Human Body', q: 'Which part of the body contains the smallest bones?', a: 'The middle ear (malleus, incus, and stapes).' },
+      { cat: 'Everyday', q: 'About how many breaths does a resting adult take per minute?', a: 'Typically 12 to 20 breaths per minute.' }
+    ];
+
+    // ---------- STATE ----------
+    let currentIndex = 0;
+    let selectedDuration = 30;
+    let timeLeft = 30;
+    let timerInterval = null;
+    let completedSet = new Set();
+
+    try {
+      const saved = localStorage.getItem('stillness_completed');
+      if (saved) completedSet = new Set(JSON.parse(saved));
+    } catch (e) {}
+
+    function saveCompleted() {
+      try {
+        localStorage.setItem('stillness_completed', JSON.stringify([...completedSet]));
+      } catch (e) {}
+    }
+
+    // ---------- TABS & MOBILE MENU ----------
+    const tabs = document.querySelectorAll('.nav-tab');
+    const mainNavTabs = document.getElementById('mainNavTabs');
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    const mobileMenuLabel = document.getElementById('mobileMenuLabel');
+    const TAB_LABELS = {
+      stretches: 'Stretches',
+      unwind: 'Pass Time',
+      breath: 'Reset Breath'
+    };
+    const panels = {
+      stretches: document.getElementById('panel-stretches'),
+      unwind: document.getElementById('panel-unwind'),
+      breath: document.getElementById('panel-breath')
+    };
+
+    function closeMobileMenu() {
+      mainNavTabs.classList.remove('menu-open');
+      mobileMenuBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    mobileMenuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = mainNavTabs.classList.toggle('menu-open');
+      mobileMenuBtn.setAttribute('aria-expanded', String(open));
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!mainNavTabs.contains(e.target) && !mobileMenuBtn.contains(e.target)) {
+        closeMobileMenu();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeMobileMenu();
+    });
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const target = tab.dataset.tab;
+        tabs.forEach(t => {
+          const active = t.dataset.tab === target;
+          t.classList.toggle('active', active);
+          t.setAttribute('aria-selected', String(active));
+        });
+        Object.keys(panels).forEach(key => {
+          panels[key].classList.toggle('active', key === target);
+        });
+        mobileMenuLabel.textContent = `Menu: ${TAB_LABELS[target] || 'Stretches'}`;
+        closeMobileMenu();
+      });
+    });
+
+    // ---------- STRETCHES UI ----------
+    const selectorEl = document.getElementById('stretchSelector');
+    const titleEl = document.getElementById('stretchTitle');
+    const metaEl = document.getElementById('stretchMeta');
+    const stepsGridEl = document.getElementById('stepsGrid');
+    const cueEl = document.getElementById('stretchCue');
+    const overallProgressEl = document.getElementById('overallProgress');
+    const markDoneBtn = document.getElementById('markDoneBtn');
+    const prevBtn = document.getElementById('prevStretchBtn');
+    const nextBtn = document.getElementById('nextStretchBtn');
+
+    const ringEl = document.getElementById('timerRing');
+    const timerDisplayEl = document.getElementById('timerDisplay');
+    const timerStatusEl = document.getElementById('timerStatus');
+    const startBtn = document.getElementById('timerStartBtn');
+    const resetBtn = document.getElementById('timerResetBtn');
+    const durPills = document.querySelectorAll('.dur-pill');
+    const RING_CIRC = 182.21;
+
+    function updateProgressPill() {
+      overallProgressEl.textContent = `${completedSet.size} of ${STRETCHES.length} stretches done`;
+    }
+
+    function renderSelector() {
+      selectorEl.innerHTML = STRETCHES.map((s, idx) => {
+        const isDone = completedSet.has(s.id);
+        const cls = ['stretch-chip'];
+        if (idx === currentIndex) cls.push('active');
+        if (isDone) cls.push('done');
+        const checkIcon = isDone
+          ? `<span class="chip-check"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5 L6.5 12 L13 4.5"/></svg></span>`
+          : '';
+        return `<button class="${cls.join(' ')}" data-idx="${idx}">${checkIcon}${s.short}</button>`;
+      }).join('');
+
+      selectorEl.querySelectorAll('.stretch-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopTimer();
+          currentIndex = Number(btn.dataset.idx);
+          resetTimer();
+          renderStretch();
+        });
+      });
+    }
+
+    function renderStretch() {
+      const s = STRETCHES[currentIndex];
+      titleEl.textContent = s.title;
+      metaEl.textContent = s.meta;
+      cueEl.textContent = s.cue;
+
+      stepsGridEl.innerHTML = s.steps.map((step, i) => `
+        <div class="step-frame">
+          ${step.svg}
+          <div class="step-text-wrap">
+            <div class="step-num">Step ${i + 1}</div>
+            <div class="step-caption">${step.caption}</div>
+          </div>
+        </div>
+      `).join('');
+
+      const isDone = completedSet.has(s.id);
+      markDoneBtn.textContent = isDone ? 'Completed' : 'Mark done';
+      markDoneBtn.classList.toggle('completed', isDone);
+
+      prevBtn.disabled = currentIndex === 0;
+      prevBtn.style.opacity = currentIndex === 0 ? '0.45' : '1';
+      nextBtn.disabled = currentIndex === STRETCHES.length - 1;
+      nextBtn.style.opacity = currentIndex === STRETCHES.length - 1 ? '0.45' : '1';
+
+      renderSelector();
+      updateProgressPill();
+    }
+
+    function updateTimerUI() {
+      timerDisplayEl.textContent = timeLeft;
+      const ratio = 1 - (timeLeft / selectedDuration);
+      ringEl.style.strokeDashoffset = (ratio * RING_CIRC).toFixed(2);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      startBtn.textContent = timeLeft === 0 ? 'Restart' : 'Start Timer';
+    }
+
+    function resetTimer() {
+      stopTimer();
+      timeLeft = selectedDuration;
+      timerStatusEl.textContent = 'Ready to begin';
+      updateTimerUI();
+    }
+
+    function startTimer() {
+      if (timerInterval) {
+        stopTimer();
+        timerStatusEl.textContent = 'Paused';
+        return;
+      }
+      if (timeLeft <= 0) {
+        timeLeft = selectedDuration;
+      }
+      startBtn.textContent = 'Pause';
+      timerStatusEl.textContent = 'Holding gently...';
+      updateTimerUI();
+
+      timerInterval = setInterval(() => {
+        timeLeft -= 1;
+        updateTimerUI();
+        if (timeLeft <= 0) {
+          stopTimer();
+          timerStatusEl.textContent = 'Stretch complete';
+          playTone(523.25, 0.24, 0.06);
+          const s = STRETCHES[currentIndex];
+          completedSet.add(s.id);
+          saveCompleted();
+          renderStretch();
+        }
+      }, 1000);
+    }
+
+    durPills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        durPills.forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        selectedDuration = Number(pill.dataset.sec);
+        resetTimer();
+      });
+    });
+
+    startBtn.addEventListener('click', startTimer);
+    resetBtn.addEventListener('click', resetTimer);
+
+    markDoneBtn.addEventListener('click', () => {
+      const id = STRETCHES[currentIndex].id;
+      if (completedSet.has(id)) {
+        completedSet.delete(id);
+      } else {
+        completedSet.add(id);
+      }
+      saveCompleted();
+      renderStretch();
+    });
+
+    prevBtn.addEventListener('click', () => {
+      if (currentIndex > 0) {
+        currentIndex -= 1;
+        resetTimer();
+        renderStretch();
+      }
+    });
+
+    nextBtn.addEventListener('click', () => {
+      if (currentIndex < STRETCHES.length - 1) {
+        currentIndex += 1;
+        resetTimer();
+        renderStretch();
+      }
+    });
+
+    // ---------- SOFT WEB AUDIO ----------
+    let audioCtx = null;
+    let soundOn = false;
+    const soundToggleBtn = document.getElementById('soundToggleBtn');
+
+    function playTone(freq, duration = 0.16, gainLevel = 0.05) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        g.gain.setValueAtTime(gainLevel, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    soundToggleBtn.addEventListener('click', () => {
+      soundOn = !soundOn;
+      soundToggleBtn.textContent = soundOn ? 'Sound on' : 'Sound off';
+      soundToggleBtn.setAttribute('aria-pressed', String(soundOn));
+      if (soundOn) playTone(440, 0.12, 0.04);
+    });
+
+    // ---------- PATTERN RECALL GAME ----------
+    const memoryGridEl = document.getElementById('memoryGrid');
+    const memoryStatusEl = document.getElementById('memoryStatus');
+    const memoryStartBtn = document.getElementById('memoryStartBtn');
+    const TONES = [261.6, 293.7, 329.6, 349.2, 392.0, 440.0, 493.9, 523.3, 587.3];
+
+    let sequence = [];
+    let playerStep = 0;
+    let acceptInput = false;
+    let round = 1;
+    let seqTimeouts = [];
+
+    function clearSeqTimeouts() {
+      seqTimeouts.forEach(id => clearTimeout(id));
+      seqTimeouts = [];
+    }
+
+    function buildMemoryGrid() {
+      memoryGridEl.innerHTML = Array.from({ length: 9 }, (_, i) =>
+        `<button class="memory-tile" data-tile="${i}" aria-label="Tile ${i + 1}" disabled></button>`
+      ).join('');
+
+      memoryGridEl.querySelectorAll('.memory-tile').forEach(tile => {
+        tile.addEventListener('click', () => handleTileClick(Number(tile.dataset.tile), tile));
+      });
+    }
+
+    function setTilesDisabled(disabled) {
+      memoryGridEl.querySelectorAll('.memory-tile').forEach(t => {
+        t.disabled = disabled;
+      });
+    }
+
+    function flashTile(idx, cls = 'lit', ms = 360) {
+      const el = memoryGridEl.querySelector(`[data-tile="${idx}"]`);
+      if (!el) return;
+      el.classList.add(cls);
+      playTone(cls === 'wrong' ? 196 : TONES[idx], 0.18, 0.05);
+      const tid = setTimeout(() => el.classList.remove(cls), ms);
+      seqTimeouts.push(tid);
+    }
+
+    function startMemoryRound() {
+      clearSeqTimeouts();
+      acceptInput = false;
+      setTilesDisabled(true);
+      playerStep = 0;
+      const len = round + 2;
+      sequence = Array.from({ length: len }, () => Math.floor(Math.random() * 9));
+      memoryStatusEl.textContent = `Watch round ${round}...`;
+      memoryStartBtn.textContent = 'Replay';
+
+      sequence.forEach((tileIdx, step) => {
+        const tid = setTimeout(() => {
+          flashTile(tileIdx, 'lit', 380);
+          if (step === sequence.length - 1) {
+            const tid2 = setTimeout(() => {
+              acceptInput = true;
+              setTilesDisabled(false);
+              memoryStatusEl.textContent = `Your turn (${sequence.length} taps)`;
+            }, 520);
+            seqTimeouts.push(tid2);
+          }
+        }, 480 + step * 580);
+        seqTimeouts.push(tid);
+      });
+    }
+
+    function handleTileClick(idx, el) {
+      if (!acceptInput) return;
+      if (idx === sequence[playerStep]) {
+        flashTile(idx, 'lit', 260);
+        playerStep += 1;
+        if (playerStep === sequence.length) {
+          acceptInput = false;
+          setTilesDisabled(true);
+          memoryStatusEl.textContent = `Clean! Advancing to round ${round + 1}`;
+          round += 1;
+          memoryStartBtn.textContent = 'Next Round';
+        }
+      } else {
+        acceptInput = false;
+        setTilesDisabled(true);
+        flashTile(idx, 'wrong', 450);
+        memoryStatusEl.textContent = 'Missed that one — try again gently';
+        round = 1;
+        memoryStartBtn.textContent = 'Try Again';
+      }
+    }
+
+    memoryStartBtn.addEventListener('click', startMemoryRound);
+
+    // ---------- TRIVIA DECK ----------
+    let triviaIndex = 0;
+    const triviaCatEl = document.getElementById('triviaCat');
+    const triviaQEl = document.getElementById('triviaQ');
+    const triviaAEl = document.getElementById('triviaA');
+    const triviaCounterEl = document.getElementById('triviaCounter');
+    const triviaRevealBtn = document.getElementById('triviaRevealBtn');
+    const triviaNextBtn = document.getElementById('triviaNextBtn');
+
+    function renderTrivia() {
+      const item = TRIVIA[triviaIndex];
+      triviaCatEl.textContent = item.cat;
+      triviaQEl.textContent = item.q;
+      triviaAEl.textContent = item.a;
+      triviaAEl.classList.remove('show');
+      triviaCounterEl.textContent = `${triviaIndex + 1} / ${TRIVIA.length}`;
+      triviaRevealBtn.textContent = 'Reveal answer';
+    }
+
+    triviaRevealBtn.addEventListener('click', () => {
+      const shown = triviaAEl.classList.toggle('show');
+      triviaRevealBtn.textContent = shown ? 'Hide answer' : 'Reveal answer';
+    });
+
+    triviaNextBtn.addEventListener('click', () => {
+      triviaIndex = (triviaIndex + 1) % TRIVIA.length;
+      renderTrivia();
+    });
+
+    // ---------- BOX BREATHING ----------
+    const breathCircle = document.getElementById('breathCircle');
+    const breathPhaseEl = document.getElementById('breathPhase');
+    const breathCountEl = document.getElementById('breathCount');
+    const breathRoundsEl = document.getElementById('breathRounds');
+    const breathToggleBtn = document.getElementById('breathToggleBtn');
+    const breathResetBtn = document.getElementById('breathResetBtn');
+
+    const BREATH_PHASES = [
+      { label: 'Inhale', cls: 'inhale' },
+      { label: 'Hold', cls: 'hold-in' },
+      { label: 'Exhale', cls: 'exhale' },
+      { label: 'Hold', cls: 'hold-out' }
+    ];
+
+    let breathInterval = null;
+    let breathPhaseIdx = 0;
+    let breathSec = 4;
+    let breathCycles = 0;
+
+    function updateBreathVisual() {
+      const p = BREATH_PHASES[breathPhaseIdx];
+      breathCircle.className = `breath-circle ${p.cls}`;
+      breathPhaseEl.textContent = p.label;
+      breathCountEl.textContent = breathSec;
+    }
+
+    function stopBreath() {
+      if (breathInterval) {
+        clearInterval(breathInterval);
+        breathInterval = null;
+      }
+      breathToggleBtn.textContent = 'Begin';
+    }
+
+    function resetBreath() {
+      stopBreath();
+      breathPhaseIdx = 0;
+      breathSec = 4;
+      breathCycles = 0;
+      breathCircle.className = 'breath-circle';
+      breathPhaseEl.textContent = 'Ready';
+      breathCountEl.textContent = '4';
+      breathRoundsEl.textContent = 'Cycles completed: 0';
+    }
+
+    breathToggleBtn.addEventListener('click', () => {
+      if (breathInterval) {
+        stopBreath();
+        breathPhaseEl.textContent = 'Paused';
+        return;
+      }
+      breathToggleBtn.textContent = 'Pause';
+      updateBreathVisual();
+      breathInterval = setInterval(() => {
+        breathSec -= 1;
+        if (breathSec <= 0) {
+          breathPhaseIdx = (breathPhaseIdx + 1) % BREATH_PHASES.length;
+          breathSec = 4;
+          if (breathPhaseIdx === 0) {
+            breathCycles += 1;
+            breathRoundsEl.textContent = `Cycles completed: ${breathCycles}`;
+          }
+        }
+        updateBreathVisual();
+      }, 1000);
+    });
+
+    breathResetBtn.addEventListener('click', resetBreath);
+
+    // ---------- INIT ----------
+    renderStretch();
+    updateTimerUI();
+    buildMemoryGrid();
+    renderTrivia();
+  </script>
+</body>
+</html>
